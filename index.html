@@ -177,6 +177,13 @@
     var dg = bruto.replace(/\D/g, ''); if (/^55\d{10,11}$/.test(dg)) dg = dg.slice(2);
     return dg.length > 11;
   }
+  // v2.2 22/12 — cadastro sem telefone: usa o número do WhatsApp da própria conversa (identifier = "55…@c.us").
+  // Só Brasil (55 + DDD + número). Celular antigo sem o 9 ganha o 9. Grupo (@g.us), @lid, Instagram e número de fora: fica vazio, como antes.
+  function telDoWhatsApp(identifier) {
+    var m = /^55(\d{2})(\d{8,9})@c\.us$/.exec(String(identifier || ''));
+    if (!m) return '';
+    return '55' + m[1] + (m[2].length === 8 && /^[6-9]/.test(m[2]) ? '9' : '') + m[2];
+  }
   // v1.6 21/10 — trocou de conversa: ZERA o formulário (antes o nome/telefone/e-mail do lead anterior ficavam e iam para o novo)
   function zerar() {
     ['nome', 'tel', 'email', 'tema', 'resp'].forEach(function (id) { $(id).value = ''; });
@@ -226,7 +233,7 @@
       aplicarSugestao();
       $('grupomsg').classList.toggle('hid', !ctx.grupo);
       if (!$('nome').value) $('nome').value = c.name || '';
-      if (!$('tel').value && !ctx.grupo) $('tel').value = c.phone || '';   // grupo: não traz o id do grupo como telefone
+      if (!$('tel').value && !ctx.grupo) $('tel').value = c.phone || telDoWhatsApp(conv.identifier);   // grupo: não traz o id do grupo como telefone
       if (!$('email').value && c.email && /@/.test(c.email)) $('email').value = c.email;
       $('f').classList.remove('hid'); $('estado').classList.add('hid');
       if (!$('dia').options.length) carregarDias();
